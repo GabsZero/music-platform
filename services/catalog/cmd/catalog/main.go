@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -15,8 +16,10 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/github.com/aws/aws-sdk-go-v2/otelaws"
 
 	"musicplatform/catalog/internal/httpapi"
+	"musicplatform/catalog/internal/storage/cache"
 	"musicplatform/catalog/internal/storage/dynamo"
 	"musicplatform/catalog/internal/telemetry"
+	"musicplatform/catalog/internal/track"
 )
 
 func main() {
@@ -52,7 +55,18 @@ func run() error {
 	}
 	otelaws.AppendMiddlewares(&awsCfg.APIOptions) // DynamoDB calls show up as child spans
 
-	repo := dynamo.NewTrackRepository(dynamodb.NewFromConfig(awsCfg), table)
+	var repo track.Repository = dynamo.NewTrackRepository(dynamodb.NewFromConfig(awsCfg), table)
+
+	// The default TTL matches the max-age the API sends, so the service never holds
+	// a track longer than clients are told to. CATALOG_CACHE_TTL=0 turns it off,
+	// to compare stress runs with and without it (ADR 0005).
+	cacheOpts, err := cacheOptions()
+	if err != nil {
+		return err
+	}
+	if cacheOpts.TTL > 0 {
+		repo = cache.NewTrackRepository(repo, cacheOpts)
+	}
 
 	srv := &http.Server{
 		Addr:              ":" + envOr("PORT", "8080"),
@@ -65,7 +79,7 @@ func run() error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Info("catalog listening", "addr", srv.Addr, "table", table)
+		log.Info("catalog listening", "addr", srv.Addr, "table", table, "cache_ttl", cacheOpts.TTL.String(), "cache_max_entries", cacheOpts.MaxEntries)
 		errCh <- srv.ListenAndServe()
 	}()
 
@@ -83,9 +97,54 @@ func run() error {
 	return nil
 }
 
+func cacheOptions() (cache.Options, error) {
+	ttl, err := durationEnv("CATALOG_CACHE_TTL", 60*time.Second)
+	if err != nil {
+		return cache.Options{}, err
+	}
+	negativeTTL, err := durationEnv("CATALOG_CACHE_NEGATIVE_TTL", 10*time.Second)
+	if err != nil {
+		return cache.Options{}, err
+	}
+	maxEntries, err := intEnv("CATALOG_CACHE_MAX_ENTRIES", 10_000)
+	if err != nil {
+		return cache.Options{}, err
+	}
+	return cache.Options{
+		TTL:          ttl,
+		NegativeTTL:  negativeTTL,
+		MaxEntries:   maxEntries,
+		FetchTimeout: 2 * time.Second,
+	}, nil
+}
+
 func envOr(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
 	}
 	return fallback
+}
+
+func durationEnv(key string, fallback time.Duration) (time.Duration, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil || d < 0 {
+		return 0, fmt.Errorf("%s: want a non-negative duration like 30s, got %q", key, v)
+	}
+	return d, nil
+}
+
+func intEnv(key string, fallback int) (int, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 1 {
+		return 0, fmt.Errorf("%s: want a positive integer, got %q", key, v)
+	}
+	return n, nil
 }
