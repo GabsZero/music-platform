@@ -1,0 +1,22 @@
+.env
+
+# Terraform
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+
+# Go
+services/*/bin/
+
+# Rust
+target/
+
+# Python
+__pycache__/
+.venv/
+
+# Node
+node_modules/
+.next/
+
+.DS_Store

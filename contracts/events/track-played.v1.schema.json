@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://music-platform.local/events/track-played.v1.schema.json",
+  "title": "TrackPlayed v1",
+  "description": "A listener played a track long enough to count (>= 30s or to the end).",
+  "allOf": [{ "$ref": "envelope.schema.json" }],
+  "properties": {
+    "type": { "const": "TrackPlayed" },
+    "version": { "const": 1 },
+    "source": { "const": "music.playback" },
+    "data": {
+      "type": "object",
+      "required": ["userId", "trackId", "playedMs", "startedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "userId": { "type": "string" },
+        "trackId": { "type": "string" },
+        "playlistId": { "type": ["string", "null"] },
+        "playedMs": { "type": "integer", "minimum": 0 },
+        "startedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

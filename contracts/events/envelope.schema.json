@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://music-platform.local/events/envelope.schema.json",
+  "title": "EventEnvelope",
+  "description": "Common envelope for every domain event. Sent as the EventBridge `detail` and as the SQS message body.",
+  "type": "object",
+  "required": ["eventId", "type", "version", "source", "occurredAt", "data"],
+  "properties": {
+    "eventId": {
+      "description": "Unique id (UUIDv7). Consumers use it for idempotency.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "description": "Event name in PascalCase, e.g. TrackPlayed. Mirrors EventBridge detail-type.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z]+$"
+    },
+    "version": {
+      "description": "Schema version of `data`. Breaking changes bump it.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "description": "Producing service, e.g. music.playback.",
+      "type": "string",
+      "pattern": "^music\\.[a-z]+$"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "traceparent": {
+      "description": "W3C trace context, so traces continue across queues and buses.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+    },
+    "data": {
+      "type": "object"
+    }
+  }
+}

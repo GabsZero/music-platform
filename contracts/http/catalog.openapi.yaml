@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info:
+  title: Catalog API
+  version: 0.1.0
+paths:
+  /tracks/{id}:
+    get:
+      operationId: getTrack
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: Track metadata. Cacheable (Cache-Control public, max-age=60).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Track' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+  /healthz:
+    get:
+      operationId: health
+      responses:
+        '204': { description: Service is up }
+components:
+  schemas:
+    Track:
+      type: object
+      required: [id, title, artistId, artistName, albumId, albumTitle, durationMs, genre]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        artistId: { type: string }
+        artistName: { type: string }
+        albumId: { type: string }
+        albumTitle: { type: string }
+        durationMs: { type: integer, minimum: 0 }
+        genre: { type: string }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

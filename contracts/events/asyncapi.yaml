@@ -1,0 +1,38 @@
+asyncapi: 3.0.0
+info:
+  title: Music Platform events
+  version: 0.1.0
+  description: |
+    Domain events published on the `music-platform-<env>` EventBridge bus.
+    Every message uses the envelope in envelope.schema.json. JSON is required
+    because EventBridge rules match on JSON fields.
+
+channels:
+  trackPlayed:
+    address: music.playback/TrackPlayed
+    messages:
+      TrackPlayed:
+        $ref: '#/components/messages/TrackPlayed'
+
+operations:
+  publishTrackPlayed:
+    action: send
+    channel:
+      $ref: '#/channels/trackPlayed'
+    summary: Playback service reports a counted play.
+  consumeTrackPlayed:
+    action: receive
+    channel:
+      $ref: '#/channels/trackPlayed'
+    summary: Activity service (via SQS) updates counters and the data lake.
+
+components:
+  messages:
+    TrackPlayed:
+      contentType: application/json
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: './track-played.v1.schema.json'
+
+# Planned: TrackUploaded, TrackTranscoded, PlaylistUpdated, RecommendationsUpdated

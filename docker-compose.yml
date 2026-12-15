@@ -1,0 +1,73 @@
+name: music-platform
+
+networks:
+  default:
+    # Fixed name so LocalStack can attach Lambda containers to it (LAMBDA_DOCKER_NETWORK).
+    name: music-platform
+
+services:
+  localstack:
+    image: localstack/localstack:2026.11.3
+    ports:
+      - "4566:4566"
+    environment:
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?set LOCALSTACK_AUTH_TOKEN in .env (see .env.example)}
+      LAMBDA_DOCKER_NETWORK: music-platform
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./infra/seed:/seed:ro
+    healthcheck:
+      # The image ships Python but not curl.
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_localstack/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Grafana + Loki (logs) + Tempo (traces) + Prometheus (metrics) + OTel Collector, all in one.
+  lgtm:
+    image: grafana/otel-lgtm:0.43.0
+    ports:
+      - "3000:3000" # Grafana UI
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
+
+  catalog:
+    build: ./services/catalog
+    ports:
+      - "8081:8080"
+    # Roughly a small production instance, so local latency numbers mean something (ADR 0005).
+    cpus: 0.5
+    mem_limit: 256m
+    environment:
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_ENDPOINT_URL: http://localstack:4566
+      CATALOG_TABLE: music-platform-local-catalog
+      OTEL_SERVICE_NAME: catalog
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    depends_on:
+      localstack:
+        condition: service_healthy
+      lgtm:
+        condition: service_started
+
+  # --- one-shot tools (run through the Makefile) ---
+
+  terraform:
+    image: hashicorp/terraform:1.17.3
+    profiles: ["tools"]
+    working_dir: /workspace
+    volumes:
+      - ./infra/terraform:/workspace
+    environment:
+      TF_VAR_localstack_endpoint: http://localstack:4566
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: ["tools"]
+    working_dir: /scripts
+    volumes:
+      - ./load-tests:/scripts:ro
+    environment:
+      CATALOG_URL: http://catalog:8080

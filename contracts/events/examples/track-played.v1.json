@@ -1,0 +1,15 @@
+{
+  "eventId": "0193c1a2-7b3e-7cc1-9a1e-5f2d3c4b5a69",
+  "type": "TrackPlayed",
+  "version": 1,
+  "source": "music.playback",
+  "occurredAt": "2026-12-15T12:00:31Z",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "data": {
+    "userId": "usr_42",
+    "trackId": "trk_0001",
+    "playlistId": null,
+    "playedMs": 31000,
+    "startedAt": "2026-12-15T12:00:00Z"
+  }
+}

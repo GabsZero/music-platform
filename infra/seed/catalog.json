@@ -1,0 +1,172 @@
+{
+  "music-platform-local-catalog": [
+    {
+      "PutRequest": {
+        "Item": {
+          "pk": {
+            "S": "TRACK#trk_0001"
+          },
+          "sk": {
+            "S": "META"
+          },
+          "id": {
+            "S": "trk_0001"
+          },
+          "title": {
+            "S": "Night Drive"
+          },
+          "artist_id": {
+            "S": "art_01"
+          },
+          "artist_name": {
+            "S": "The Placeholders"
+          },
+          "album_id": {
+            "S": "alb_01"
+          },
+          "album_title": {
+            "S": "First Light"
+          },
+          "duration_ms": {
+            "N": "214000"
+          },
+          "genre": {
+            "S": "Electronic"
+          },
+          "audio_key": {
+            "S": "audio/trk_0001.mp3"
+          },
+          "status": {
+            "S": "available"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "pk": {
+            "S": "TRACK#trk_0002"
+          },
+          "sk": {
+            "S": "META"
+          },
+          "id": {
+            "S": "trk_0002"
+          },
+          "title": {
+            "S": "Paper Boats"
+          },
+          "artist_id": {
+            "S": "art_01"
+          },
+          "artist_name": {
+            "S": "The Placeholders"
+          },
+          "album_id": {
+            "S": "alb_01"
+          },
+          "album_title": {
+            "S": "First Light"
+          },
+          "duration_ms": {
+            "N": "187000"
+          },
+          "genre": {
+            "S": "Electronic"
+          },
+          "audio_key": {
+            "S": "audio/trk_0002.mp3"
+          },
+          "status": {
+            "S": "available"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "pk": {
+            "S": "TRACK#trk_0003"
+          },
+          "sk": {
+            "S": "META"
+          },
+          "id": {
+            "S": "trk_0003"
+          },
+          "title": {
+            "S": "Low Tide"
+          },
+          "artist_id": {
+            "S": "art_02"
+          },
+          "artist_name": {
+            "S": "Maré Baixa"
+          },
+          "album_id": {
+            "S": "alb_02"
+          },
+          "album_title": {
+            "S": "Litoral"
+          },
+          "duration_ms": {
+            "N": "246000"
+          },
+          "genre": {
+            "S": "Folk"
+          },
+          "audio_key": {
+            "S": "audio/trk_0003.mp3"
+          },
+          "status": {
+            "S": "available"
+          }
+        }
+      }
+    },
+    {
+      "PutRequest": {
+        "Item": {
+          "pk": {
+            "S": "TRACK#trk_0004"
+          },
+          "sk": {
+            "S": "META"
+          },
+          "id": {
+            "S": "trk_0004"
+          },
+          "title": {
+            "S": "Concrete Garden"
+          },
+          "artist_id": {
+            "S": "art_03"
+          },
+          "artist_name": {
+            "S": "Static Bloom"
+          },
+          "album_id": {
+            "S": "alb_03"
+          },
+          "album_title": {
+            "S": "Signals"
+          },
+          "duration_ms": {
+            "N": "199000"
+          },
+          "genre": {
+            "S": "Rock"
+          },
+          "audio_key": {
+            "S": "audio/trk_0004.mp3"
+          },
+          "status": {
+            "S": "available"
+          }
+        }
+      }
+    }
+  ]
+}
