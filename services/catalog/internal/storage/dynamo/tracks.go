@@ -4,6 +4,7 @@ package dynamo
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
@@ -38,10 +39,14 @@ type trackItem struct {
 	AudioKey   string `dynamodbav:"audio_key"`
 }
 
+const trackSK = "META"
+
+func trackPK(id string) string { return "TRACK#" + id }
+
 func trackKey(id string) map[string]types.AttributeValue {
 	return map[string]types.AttributeValue{
-		"pk": &types.AttributeValueMemberS{Value: "TRACK#" + id},
-		"sk": &types.AttributeValueMemberS{Value: "META"},
+		"pk": &types.AttributeValueMemberS{Value: trackPK(id)},
+		"sk": &types.AttributeValueMemberS{Value: trackSK},
 	}
 }
 
@@ -73,4 +78,60 @@ func (r *TrackRepository) Get(ctx context.Context, id string) (track.Track, erro
 		Genre:      item.Genre,
 		AudioKey:   item.AudioKey,
 	}, nil
+}
+
+// batchLimit is the most items DynamoDB accepts in one BatchWriteItem call.
+const batchLimit = 25
+
+// PutBatch writes tracks in batches of 25. Items that DynamoDB returns as
+// unprocessed (throttling) are retried with a short backoff. It exists for
+// seeding: the service itself only reads.
+func (r *TrackRepository) PutBatch(ctx context.Context, tracks []track.Track) error {
+	for start := 0; start < len(tracks); start += batchLimit {
+		chunk := tracks[start:min(start+batchLimit, len(tracks))]
+		requests := make([]types.WriteRequest, 0, len(chunk))
+		for _, t := range chunk {
+			item, err := attributevalue.MarshalMap(toItem(t))
+			if err != nil {
+				return fmt.Errorf("encode track %q: %w", t.ID, err)
+			}
+			requests = append(requests, types.WriteRequest{PutRequest: &types.PutRequest{Item: item}})
+		}
+
+		pending := map[string][]types.WriteRequest{r.table: requests}
+		for attempt := 0; len(pending[r.table]) > 0; attempt++ {
+			if attempt == 5 {
+				return fmt.Errorf("dynamodb batch write: %d items still unprocessed", len(pending[r.table]))
+			}
+			if attempt > 0 {
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-time.After(time.Duration(attempt*attempt) * 50 * time.Millisecond):
+				}
+			}
+			out, err := r.client.BatchWriteItem(ctx, &dynamodb.BatchWriteItemInput{RequestItems: pending})
+			if err != nil {
+				return fmt.Errorf("dynamodb batch write: %w", err)
+			}
+			pending = out.UnprocessedItems
+		}
+	}
+	return nil
+}
+
+func toItem(t track.Track) trackItem {
+	return trackItem{
+		PK:         trackPK(t.ID),
+		SK:         trackSK,
+		ID:         t.ID,
+		Title:      t.Title,
+		ArtistID:   t.ArtistID,
+		ArtistName: t.ArtistName,
+		AlbumID:    t.AlbumID,
+		AlbumTitle: t.AlbumTitle,
+		DurationMs: t.DurationMs,
+		Genre:      t.Genre,
+		AudioKey:   t.AudioKey,
+	}
 }

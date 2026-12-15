@@ -46,6 +46,8 @@ services:
       CATALOG_TABLE: music-platform-local-catalog
       OTEL_SERVICE_NAME: catalog
       OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      # Metrics every 10s instead of the SDK's 60s, so a 20s stress step shows up in Grafana.
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
       # Read-through cache in front of DynamoDB; 0 disables it (ADR 0005).
       CATALOG_CACHE_TTL: ${CATALOG_CACHE_TTL:-60s}
       CATALOG_CACHE_MAX_ENTRIES: ${CATALOG_CACHE_MAX_ENTRIES:-10000}
