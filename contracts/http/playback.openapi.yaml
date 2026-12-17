@@ -1,0 +1,93 @@
+openapi: 3.1.0
+info:
+  title: Playback API
+  version: 0.1.0
+  description: |
+    Play reports from the player. Each play long enough to count (playedMs >= 30000,
+    or completed) becomes a TrackPlayed event (contracts/events/track-played.v1.schema.json).
+
+    Retries: on 503, resend the same batch. Event ids are derived from
+    (user, track, startedAt), so a play sent twice is counted once. Do not retry 4xx.
+paths:
+  /plays:
+    post:
+      operationId: reportPlays
+      parameters:
+        - name: X-User-Id
+          in: header
+          required: true
+          description: Listener id. Temporary until authentication exists; the BFF will set it from the session.
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlayBatch' }
+      responses:
+        '202':
+          description: Every counted play was published. Short plays are ignored, not errors.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlayBatchResult' }
+        '400':
+          description: Invalid JSON or an invalid report. The whole batch is rejected and nothing is published.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '503':
+          description: Publishing failed, possibly after some plays went out. Retry the whole batch after Retry-After seconds.
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /healthz:
+    get:
+      operationId: health
+      responses:
+        '204': { description: Service is up }
+components:
+  schemas:
+    PlayBatch:
+      type: object
+      required: [plays]
+      properties:
+        plays:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: '#/components/schemas/PlayReport' }
+    PlayReport:
+      type: object
+      required: [trackId, playedMs, startedAt]
+      properties:
+        trackId: { type: string, minLength: 1, maxLength: 64 }
+        playlistId: { type: [string, 'null'], maxLength: 64 }
+        playedMs: { type: integer, minimum: 0, maximum: 86400000 }
+        startedAt:
+          type: string
+          format: date-time
+          description: At most 7 days ago. startedAt + playedMs may be at most 5 minutes in the future (clock skew).
+        completed:
+          type: boolean
+          default: false
+          description: The track played to its end. Counts even when shorter than 30s.
+    PlayBatchResult:
+      type: object
+      required: [published, ignored]
+      properties:
+        published: { type: integer, minimum: 0 }
+        ignored: { type: integer, minimum: 0, description: Plays too short to count. }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
