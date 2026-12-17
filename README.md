@@ -110,3 +110,8 @@ Other targets: `make help`.
 | [0003](docs/adr/0003-json-schema-event-contracts.md) | Event contracts in JSON Schema, documented with AsyncAPI |
 | [0004](docs/adr/0004-observability-otel-grafana.md) | OpenTelemetry everywhere, Grafana LGTM locally |
 | [0005](docs/adr/0005-performance-budget.md) | Performance budget, and the stress-test findings behind it |
+
+## License
+
+Code: [MIT](LICENSE). The music is not covered by it: each track keeps the
+Creative Commons license given by the Free Music Archive.
