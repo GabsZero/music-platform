@@ -21,6 +21,21 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
 
+  playback:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/playback
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/playback/go.mod
+          cache-dependency-path: services/playback/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+
   contracts:
     runs-on: ubuntu-latest
     steps:
