@@ -57,6 +57,27 @@ services:
       lgtm:
         condition: service_started
 
+  playback:
+    build: ./services/playback
+    ports:
+      - "8082:8080"
+    cpus: 0.5
+    mem_limit: 256m
+    environment:
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_ENDPOINT_URL: http://localstack:4566
+      PLAYBACK_EVENT_BUS: music-platform-local
+      OTEL_SERVICE_NAME: playback
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+    depends_on:
+      localstack:
+        condition: service_healthy
+      lgtm:
+        condition: service_started
+
   # --- one-shot tools (run through the Makefile) ---
 
   terraform:

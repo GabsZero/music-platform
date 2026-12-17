@@ -10,8 +10,8 @@ help: ## List targets
 up: ## Start LocalStack + Grafana, apply infra, seed data, start services
 	$(COMPOSE) up -d --wait localstack lgtm
 	$(MAKE) infra seed
-	$(COMPOSE) up -d --build catalog
-	@printf '\n  catalog  http://localhost:8081/tracks/trk_0001\n  grafana  http://localhost:3000\n\n'
+	$(COMPOSE) up -d --build catalog playback
+	@printf '\n  catalog   http://localhost:8081/tracks/trk_0001\n  playback  POST http://localhost:8082/plays\n  grafana   http://localhost:3000\n\n'
 
 down: ## Stop everything and drop local Terraform state (LocalStack is ephemeral)
 	$(COMPOSE) --profile tools down --remove-orphans
@@ -31,6 +31,7 @@ seed-synthetic: ## Write SEED_TRACKS synthetic tracks (default 50000) for realis
 
 test: ## Run unit tests
 	cd services/catalog && go vet ./... && go test ./...
+	cd services/playback && go vet ./... && go test ./...
 
 contracts: ## Validate event schemas and example payloads
 	npx -y -p ajv-cli@5 -p ajv-formats@3 ajv validate --spec=draft2020 -c ajv-formats \
@@ -45,4 +46,4 @@ stress-test: ## Find where the budget breaks: staircase of rates, stops at the f
 	-$(COMPOSE) run --rm -e PROFILE=stress -e STRESS_RATES -e STRESS_WARMUP -e MISS_RATIO -e CATALOG_SIZE -e ZIPF_S k6 run --quiet catalog.js
 
 logs: ## Follow service logs
-	$(COMPOSE) logs -f catalog
+	$(COMPOSE) logs -f catalog playback

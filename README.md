@@ -26,7 +26,7 @@ S3 uploads ──► EventBridge ──► ingestion (Rust) ──► TrackTrans
 |---|---|---|
 | [catalog](services/catalog) | Go | `GET /tracks/{id}` |
 | [playlist](services/playlist) | Go | planned |
-| [playback](services/playback) | Go | planned |
+| [playback](services/playback) | Go | `POST /plays` → `TrackPlayed` |
 | [ingestion](services/ingestion) | Rust | planned |
 | [activity](services/activity) | Rust | planned |
 | [recommendation](services/recommendation) | Python | planned |
